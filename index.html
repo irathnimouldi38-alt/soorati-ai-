@@ -1,1 +1,307 @@
 
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#059669">
+    <meta name="description" content="سعراتي AI: احسب سعراتك الحرارية والماكروز بالصورة والصوت والباركود مع تتبع الماء والوزن والخطوات الشخصية.">
+    <title>سعراتي AI | حساب السعرات والماكروز</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #f4f7f5; color: #0f172a; }
+        .smooth-card { transition: transform 0.18s ease, box-shadow 0.18s ease; }
+        .smooth-card:active { transform: scale(0.985); }
+        .tab-panel { animation: fadeSlide 0.22s ease; }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .ring-progress { transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center pb-28">
+
+    <header class="w-full max-w-md sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-emerald-100 px-4 py-3 flex items-center justify-between rounded-b-3xl shadow-sm">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center font-black text-lg shadow-md shadow-emerald-500/20">
+                س
+            </div>
+            <div>
+                <h1 class="font-extrabold text-sm text-gray-900 leading-tight">سعراتي AI</h1>
+                <p id="header-subtitle" class="text-[11px] text-emerald-700 font-semibold">جاهز للانطلاق</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+            <button id="share-btn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold hover:bg-emerald-100 transition">
+                مشاركة
+            </button>
+            <button id="reopen-onboarding-btn" type="button" class="px-3 py-1.5 rounded-xl bg-gray-100 text-gray-700 text-xs font-bold hover:bg-gray-200 transition">
+                الخطوات
+            </button>
+        </div>
+    </header>
+
+    <main class="w-full max-w-md px-4 pt-4 space-y-4 flex-1">
+
+        <section class="bg-white rounded-3xl p-2.5 shadow-sm border border-gray-100 flex items-center justify-between gap-2">
+            <button id="prev-day-btn" type="button" class="w-10 h-10 rounded-2xl bg-gray-50 hover:bg-gray-100 flex items-center justify-center font-bold text-gray-700">→</button>
+            <div class="text-center">
+                <div id="active-date-label" class="text-sm font-extrabold text-gray-900">اليوم</div>
+                <div id="active-date-iso" class="text-[11px] text-gray-400"></div>
+            </div>
+            <button id="next-day-btn" type="button" class="w-10 h-10 rounded-2xl bg-gray-50 hover:bg-gray-100 flex items-center justify-center font-bold text-gray-700">←</button>
+        </section>
+
+        <div id="toast-box" class="hidden rounded-2xl px-4 py-3 text-xs font-bold border shadow-sm"></div>
+
+        <section id="tab-today" class="tab-panel space-y-4">
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+                        <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="#ecfdf5" stroke-width="11"/>
+                            <circle id="calorie-ring" cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="11" stroke-linecap="round" class="ring-progress"/>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <span id="calories-remaining" class="text-xl font-black text-gray-900">2000</span>
+                            <span class="text-[10px] font-bold text-gray-400">متبقية</span>
+                        </div>
+                    </div>
+                    <div class="flex-1 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-gray-500">المستهلك</span>
+                            <span id="calories-consumed" class="text-sm font-black text-emerald-700">0 kcal</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-gray-500">الهدف</span>
+                            <span id="calories-goal" class="text-sm font-black text-gray-900">2000 kcal</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-1 border-t border-gray-100">
+                            <span class="text-xs font-bold text-amber-600">سلسلة الالتزام</span>
+                            <span id="streak-count" class="text-xs font-black bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full">0 يوم</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 mt-4 pt-4 border-t border-gray-100 text-xs">
+                    <div class="bg-sky-50/70 rounded-2xl p-2.5">
+                        <div class="text-sky-700 font-bold">بروتين</div>
+                        <div id="macro-protein" class="font-black text-gray-900 mt-0.5">0 / 150g</div>
+                    </div>
+                    <div class="bg-amber-50/70 rounded-2xl p-2.5">
+                        <div class="text-amber-700 font-bold">كارب</div>
+                        <div id="macro-carbs" class="font-black text-gray-900 mt-0.5">0 / 220g</div>
+                    </div>
+                    <div class="bg-rose-50/70 rounded-2xl p-2.5">
+                        <div class="text-rose-700 font-bold">دهون</div>
+                        <div id="macro-fat" class="font-black text-gray-900 mt-0.5">0 / 65g</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 flex items-center justify-between">
+                <div>
+                    <div class="text-xs font-bold text-sky-700">شرب الماء اليوم</div>
+                    <div id="water-label" class="text-base font-black text-gray-900 mt-0.5">0 / 8 أكواب</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="water-minus-btn" type="button" class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-700 font-black text-lg hover:bg-sky-100">-</button>
+                    <button id="water-plus-btn" type="button" class="px-4 h-10 rounded-2xl bg-sky-600 text-white font-extrabold text-xs shadow-sm hover:bg-sky-700">+ كوب</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+                <button id="open-manual-btn" type="button" class="smooth-card bg-emerald-600 text-white rounded-2xl py-3 px-2 text-xs font-extrabold shadow-sm hover:bg-emerald-700">
+                    + وجبة يدوية
+                </button>
+                <button id="voice-meal-btn" type="button" class="smooth-card bg-white text-gray-800 border border-gray-200 rounded-2xl py-3 px-2 text-xs font-extrabold hover:bg-gray-50">
+                    بالصوت
+                </button>
+                <button id="barcode-meal-btn" type="button" class="smooth-card bg-white text-gray-800 border border-gray-200 rounded-2xl py-3 px-2 text-xs font-extrabold hover:bg-gray-50">
+                    باركود
+                </button>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-extrabold text-gray-900">وجبات سريعة متكررة</h2>
+                    <span class="text-[11px] text-gray-400">ضغطة واحدة</span>
+                </div>
+                <div id="quick-meals-list" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-gray-900">وجبات اليوم</h2>
+                    <span id="meals-count-badge" class="text-[11px] font-bold bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full">0 وجبات</span>
+                </div>
+                <div id="meals-list" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <section id="tab-progress" class="tab-panel hidden space-y-4">
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base font-extrabold text-gray-900">تقدم الوزن والسعرات</h2>
+                        <p class="text-xs text-gray-500">سجّل وزنك الأسبوعي لمتابعة منحنى التقدم</p>
+                    </div>
+                    <span id="current-weight-badge" class="text-xs font-black bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full">-- kg</span>
+                </div>
+
+                <div class="flex gap-2">
+                    <input id="weight-input" type="number" step="0.1" placeholder="الوزن الحالي (kg)" class="flex-1 rounded-2xl border border-gray-200 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                    <button id="save-weight-btn" type="button" class="px-4 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-700">حفظ</button>
+                </div>
+
+                <div id="weight-history-bars" class="space-y-2 pt-2"></div>
+            </div>
+        </section>
+
+        <section id="tab-profile" class="tab-panel hidden space-y-4">
+            <div class="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-extrabold text-base text-gray-900">إعدادات الهدف والذكاء الاصطناعي</h2>
+                    <span id="profile-badge" class="text-[11px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">غير مكتمل</span>
+                </div>
+
+                <div id="profile-metrics" class="grid grid-cols-3 gap-2 text-center bg-gray-50 rounded-2xl p-3 border border-gray-100 text-xs">
+                    <div>
+                        <div class="text-gray-400">BMI</div>
+                        <div id="metric-bmi" class="font-extrabold text-gray-900">--</div>
+                    </div>
+                    <div>
+                        <div class="text-gray-400">BMR</div>
+                        <div id="metric-bmr" class="font-extrabold text-gray-900">--</div>
+                    </div>
+                    <div>
+                        <div class="text-gray-400">TDEE</div>
+                        <div id="metric-tdee" class="font-extrabold text-gray-900">--</div>
+                    </div>
+                </div>
+
+                <p id="profile-summary-text" class="text-xs text-gray-600 leading-relaxed">
+                    أكمل خطوات العمر والوزن والهدف لحساب احتياجك اليومي بدقة.
+                </p>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="edit-steps-btn" type="button" class="py-3 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-700">
+                        تعديل خطوات الملف
+                    </button>
+                    <button id="reset-data-btn" type="button" class="py-3 rounded-2xl bg-rose-50 text-rose-700 text-xs font-extrabold hover:bg-rose-100">
+                        إعادة ضبط البيانات
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-gray-200 px-4 py-2">
+        <div class="max-w-md mx-auto grid grid-cols-3 gap-2">
+            <button data-tab="today" class="nav-tab py-2.5 rounded-2xl text-xs font-extrabold bg-emerald-600 text-white">اليوم</button>
+            <button data-tab="progress" class="nav-tab py-2.5 rounded-2xl text-xs font-extrabold text-gray-600 hover:bg-gray-100">التقدم</button>
+            <button data-tab="profile" class="nav-tab py-2.5 rounded-2xl text-xs font-extrabold text-gray-600 hover:bg-gray-100">حسابي</button>
+        </div>
+    </nav>
+
+    <div id="onboarding-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span id="step-indicator" class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">الخطوة 1 من 3</span>
+                    <h2 id="step-title" class="text-lg font-black text-gray-900 mt-1.5">أهلاً بك في سعراتي AI</h2>
+                </div>
+                <button id="close-onboarding-btn" type="button" class="w-9 h-9 rounded-xl bg-gray-100 text-gray-600 font-bold">✕</button>
+            </div>
+
+            <div id="step-1" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">الاسم</label>
+                    <input id="ob-name" type="text" placeholder="مثال: زكريا" class="w-full rounded-2xl border border-gray-200 px-3.5 py-2.5 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">العمر</label>
+                        <input id="ob-age" type="number" min="10" max="100" value="25" class="w-full rounded-2xl border border-gray-200 px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">الجنس</label>
+                        <select id="ob-gender" class="w-full rounded-2xl border border-gray-200 px-3 py-2.5 text-sm bg-white">
+                            <option value="male">ذكر</option>
+                            <option value="female">أنثى</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div id="step-2" class="hidden space-y-3">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">الطول (سم)</label>
+                        <input id="ob-height" type="number" min="120" max="230" value="175" class="w-full rounded-2xl border border-gray-200 px-3.5 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">الوزن (كغ)</label>
+                        <input id="ob-weight" type="number" min="35" max="250" step="0.5" value="75" class="w-full rounded-2xl border border-gray-200 px-3.5 py-2.5 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">مستوى النشاط</label>
+                    <select id="ob-activity" class="w-full rounded-2xl border border-gray-200 px-3 py-2.5 text-sm bg-white">
+                        <option value="1.2">قليل الحركة (مكتبي)</option>
+                        <option value="1.375">نشاط خفيف (1-3 أيام)</option>
+                        <option value="1.55" selected>نشاط متوسط (3-5 أيام)</option>
+                        <option value="1.725">نشاط عالٍ (رياضي)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="step-3" class="hidden space-y-2.5">
+                <label class="block text-xs font-bold text-gray-700">ما هدفك الأساسي؟</label>
+                <div class="grid grid-cols-1 gap-2">
+                    <button type="button" data-goal="cut" class="goal-option text-right p-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50">
+                        <div class="font-extrabold text-sm text-emerald-900">إنقاص الوزن</div>
+                        <div class="text-xs text-emerald-700">عجز حراري مدروس (-450 kcal)</div>
+                    </button>
+                    <button type="button" data-goal="maintain" class="goal-option text-right p-3.5 rounded-2xl border border-gray-200">
+                        <div class="font-extrabold text-sm text-gray-900">الثبات والحفاظ</div>
+                        <div class="text-xs text-gray-500">توازن السعرات اليومية</div>
+                    </button>
+                    <button type="button" data-goal="bulk" class="goal-option text-right p-3.5 rounded-2xl border border-gray-200">
+                        <div class="font-extrabold text-sm text-gray-900">زيادة العضلات</div>
+                        <div class="text-xs text-gray-500">فائض حراري معتدل (+350 kcal)</div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2">
+                <button id="prev-step-btn" type="button" class="px-4 py-2.5 rounded-2xl bg-gray-100 text-gray-700 text-xs font-extrabold hidden">السابق</button>
+                <button id="next-step-btn" type="button" class="flex-1 py-3 rounded-2xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-700">التالي</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="meal-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h3 class="font-black text-base text-gray-900">إضافة وجبة</h3>
+                <button id="close-meal-btn" type="button" class="w-9 h-9 rounded-xl bg-gray-100 text-gray-600 font-bold">✕</button>
+            </div>
+            <input id="meal-name" type="text" placeholder="اسم الوجبة (مثال: كسكسي بالخضار)" class="w-full rounded-2xl border border-gray-200 px-3.5 py-2.5 text-sm">
+            <div class="grid grid-cols-2 gap-2.5">
+                <input id="meal-calories" type="number" placeholder="السعرات (kcal)" class="w-full rounded-2xl border border-gray-200 px-3.5 py-2.5 text-sm">
+                <input id="meal-protein" type="number" placeholder="بروتين (g)" class="w-full rounded-2xl border border-gray-200 px-3.5 py-2.5 text-sm">
+                <input id="meal-carbs" type="number" placeholder="كارب (g)" class="w-full rounded-2xl border border-gray-200 px-3.5 py-2.5 text-sm">
+                <input id="meal-fat" type="number" placeholder="دهون (g)" class="w-full rounded-2xl border border-gray-200 px-3.5 py-2.5 text-sm">
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+                <span class="font-bold text-gray-500">الكمية:</span>
+                <button type="button" data-mult="0.5" class="mult-btn px-3 py-1.5 rounded-xl bg-gray-100 font-bold">0.5x</button>
+                <button type="button" data-mult="1" class="mult-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">1x</button>
+                <button type="button" data-mult
